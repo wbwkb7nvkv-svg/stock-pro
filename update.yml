@@ -1,0 +1,42 @@
+name: Update stock dashboard
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '25 7,22 * * 1-6'
+permissions:
+  contents: write
+concurrency:
+  group: stock-data
+  cancel-in-progress: false
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python collect.py
+      - run: |
+          git config user.name 'stock-data-bot'
+          git config user.email 'stock-data-bot@users.noreply.github.com'
+          git add data/
+          git diff --cached --quiet || git commit -m 'Update market snapshot'
+          git push
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: .
+  deploy:
+    needs: collect
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Deploy
+        id: deployment
+        uses: actions/deploy-pages@v4
