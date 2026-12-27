@@ -35,3 +35,16 @@ for query in ['한국 증시 경제','미국 증시 경제','테슬라']:
     except Exception as e: print(e)
 if items: write('news.json',dict(updated=now,items=items))
 print(f'Collected {fresh}/{len(keys)} symbols; {len(errors)} errors')
+
+indices=read('indices.json',{}).get('data',{})
+for name,ticker in [('KOSPI','^KS11'),('KOSDAQ','^KQ11'),('NASDAQ','^IXIC'),('S&P 500','^GSPC'),('DOW','^DJI'),('USD/KRW','KRW=X'),('US 10Y','^TNX'),('VIX','^VIX')]:
+    try:
+        h=yf.Ticker(ticker).history(period='1mo',auto_adjust=False,timeout=15)['Close'].dropna()
+        if len(h)<2: raise ValueError('missing history')
+        p=float(h.iloc[-1]); prev=float(h.iloc[-2])
+        if not math.isfinite(p) or not math.isfinite(prev) or prev==0: raise ValueError('invalid quote')
+        indices[name]=dict(price=p,change=(p/prev-1)*100,date=h.index[-1].strftime('%Y-%m-%d'),status='ok')
+    except Exception as e:
+        if name in indices: indices[name]['status']='stale'
+        print(name,e)
+write('indices.json',dict(updated=now,data=indices))
