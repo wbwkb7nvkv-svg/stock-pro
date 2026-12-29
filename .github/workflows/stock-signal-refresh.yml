@@ -2,9 +2,13 @@ name: STOCK SIGNAL refresh
 on:
   workflow_dispatch:
   schedule:
+    # Korea session and closing buffer (UTC)
+    - cron: '7,22,37,52 0-6 * * 1-5'
+    # US session, including daylight-saving and closing buffers (UTC)
+    - cron: '7,22,37,52 13-21 * * 1-5'
+    # Morning and evening news snapshots
     - cron: '0 22 * * *'
     - cron: '0 1 * * *'
-    - cron: '30 5 * * *'
     - cron: '0 7 * * *'
 permissions:
   contents: write
