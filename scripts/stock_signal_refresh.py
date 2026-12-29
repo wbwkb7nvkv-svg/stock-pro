@@ -39,11 +39,17 @@ print(f'Collected {fresh}/{len(keys)} symbols; {len(errors)} errors')
 indices=read('indices.json',{}).get('data',{})
 for name,ticker in [('KOSPI','^KS11'),('KOSDAQ','^KQ11'),('NASDAQ','^IXIC'),('S&P 500','^GSPC'),('DOW','^DJI'),('USD/KRW','KRW=X'),('US 10Y','^TNX'),('VIX','^VIX')]:
     try:
-        h=yf.Ticker(ticker).history(period='1mo',auto_adjust=False,timeout=15)['Close'].dropna()
+        frame=yf.Ticker(ticker).history(period='6mo',auto_adjust=False,timeout=15)
+        h=frame['Close'].dropna()
+        history=[]
+        for date,row in frame.iterrows():
+            vals={k:float(row[k.title()]) for k in ('open','high','low','close')}
+            if all(math.isfinite(v) for v in vals.values()):
+                history.append(dict(date=date.strftime('%Y-%m-%d'),**vals))
         if len(h)<2: raise ValueError('missing history')
         p=float(h.iloc[-1]); prev=float(h.iloc[-2])
         if not math.isfinite(p) or not math.isfinite(prev) or prev==0: raise ValueError('invalid quote')
-        indices[name]=dict(price=p,change=(p/prev-1)*100,date=h.index[-1].strftime('%Y-%m-%d'),status='ok')
+        indices[name]=dict(price=p,change=(p/prev-1)*100,date=h.index[-1].strftime('%Y-%m-%d'),status='ok',history=history)
     except Exception as e:
         if name in indices: indices[name]['status']='stale'
         print(name,e)
